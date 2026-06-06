@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Neon Guess - Juego de Adivinar Números con Pistas Inteligentes</title>
+  <meta name="description" content="Un adictivo juego de adivinar números con pistas en tiempo real, efectos visuales de termómetro y múltiples modos de juego desafiantes.">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- Lienzo para Confeti de Victoria -->
+  <canvas id="confetti-canvas"></canvas>
+
+  <header>
+    <h1>NEON GUESS</h1>
+    <p>Descifra el número secreto usando las pistas del sistema</p>
+  </header>
+
+  <main class="main-container">
+    
+    <!-- PANEL PRINCIPAL DE JUEGO -->
+    <div class="panel">
+      
+      <!-- Selector de Modo de Juego -->
+      <div class="mode-selector">
+        <span class="mode-title">Modo de Juego</span>
+        <div class="mode-buttons">
+          <button class="btn-mode active" id="btn-mode-classic" data-mode="classic">
+            <i class="bi bi-compass"></i>
+            <span>Clásico</span>
+          </button>
+          <button class="btn-mode" id="btn-mode-temp" data-mode="temp">
+            <i class="bi bi-thermometer-half"></i>
+            <span>Temperatura</span>
+          </button>
+          <button class="btn-mode" id="btn-mode-code" data-mode="code">
+            <i class="bi bi-shield-lock"></i>
+            <span>Código 4D</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Barra de Configuración y Rango -->
+      <div class="settings-bar">
+        <div class="range-info" id="range-info-text">
+          Rango actual: <span id="min-range">1</span> al <span id="max-range">100</span>
+        </div>
+        <div class="dificultad-selector" id="difficulty-wrapper">
+          <select id="select-difficulty">
+            <option value="easy">Fácil (1-50)</option>
+            <option value="medium" selected>Normal (1-100)</option>
+            <option value="hard">Difícil (1-500)</option>
+            <option value="expert">Experto (1-1000)</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Área de Juego -->
+      <div class="game-play-area">
+        
+        <!-- Entrada para Modo Clásico y Temperatura (Input único) -->
+        <div class="input-container" id="single-input-container">
+          <div class="guess-input-wrapper">
+            <input type="number" id="input-guess" class="guess-input" placeholder="?" min="1" max="100">
+          </div>
+          <button class="btn-primary" id="btn-submit-guess">
+            <i class="bi bi-cpu"></i> ENVIAR INTENTO
+          </button>
+        </div>
+
+        <!-- Entrada para Modo Código (4 inputs de dígitos individuales) -->
+        <div class="input-container" id="digit-input-container" style="display: none;">
+          <div class="digit-inputs" id="digit-inputs-group">
+            <input type="text" class="digit-box" maxlength="1" pattern="[0-9]" inputmode="numeric">
+            <input type="text" class="digit-box" maxlength="1" pattern="[0-9]" inputmode="numeric">
+            <input type="text" class="digit-box" maxlength="1" pattern="[0-9]" inputmode="numeric">
+            <input type="text" class="digit-box" maxlength="1" pattern="[0-9]" inputmode="numeric">
+          </div>
+          <button class="btn-primary" id="btn-submit-code">
+            <i class="bi bi-shield-check"></i> PROBAR CÓDIGO
+          </button>
+        </div>
+
+        <!-- Termómetro Visual / Indicador de Proximidad (Sólo Temperatura y Clásico) -->
+        <div class="visual-hint-container" id="visual-temp-container">
+          <div class="termometro-bg">
+            <div class="termometro-fill" id="thermometer-bar"></div>
+          </div>
+          <span class="visual-hint-text" id="thermometer-label">¿Frío o Caliente?</span>
+        </div>
+
+        <!-- Controles Secundarios del Juego -->
+        <div class="game-controls">
+          <button class="btn-icon" id="btn-sound" title="Alternar Sonido">
+            <i class="bi bi-volume-up-fill" id="sound-icon"></i>
+          </button>
+          <button class="btn-secondary" id="btn-restart">
+            <i class="bi bi-arrow-clockwise"></i> Reiniciar Juego
+          </button>
+          <button class="btn-icon" id="btn-help" title="Ayuda / Instrucciones">
+            <i class="bi bi-question-circle"></i>
+          </button>
+        </div>
+
+        <!-- Globo de Pistas Principales -->
+        <div class="hint-bubble" id="hint-bubble-main">
+          <i class="bi bi-terminal" id="hint-icon"></i>
+          <div class="hint-content">
+            <span class="hint-title" id="hint-title-text">SISTEMA INICIADO</span>
+            <span class="hint-text" id="hint-body-text">Elige tu modo, ingresa un número arriba y presiona Enviar. ¡El sistema te guiará!</span>
+          </div>
+        </div>
+
+        <!-- Pistas Adicionales Desbloqueables -->
+        <div class="extra-hints-panel" id="extra-hints-panel">
+          <div class="extra-hints-header">
+            <span class="extra-hints-title"><i class="bi bi-key-fill text-yellow"></i> Pistas Especiales</span>
+            <div class="score-badge" id="hint-points-badge">Puntos: 100</div>
+          </div>
+          <div class="extra-hints-grid">
+            <button class="btn-hint-unlock" id="btn-hint-parity" data-cost="20">
+              <i class="bi bi-question-diamond"></i> ¿Es Par o Impar? (20 pts)
+            </button>
+            <button class="btn-hint-unlock" id="btn-hint-range" data-cost="30">
+              <i class="bi bi-sliders"></i> Reducir Rango (30 pts)
+            </button>
+            <button class="btn-hint-unlock" id="btn-hint-multiple" data-cost="40">
+              <i class="bi bi-percent"></i> ¿Múltiplo de...? (40 pts)
+            </button>
+            <button class="btn-hint-unlock" id="btn-hint-sum" data-cost="50">
+              <i class="bi bi-plus-circle"></i> Suma de Dígitos (50 pts)
+            </button>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+
+    <!-- PANEL LATERAL: HISTORIAL Y ESTADÍSTICAS -->
+    <div class="sidebar">
+      
+      <!-- Panel de Estadísticas -->
+      <div class="panel stats-card">
+        <h3 class="mode-title"><i class="bi bi-graph-up"></i> Estadísticas</h3>
+        <div class="stats-grid">
+          <div class="stat-item">
+            <div class="stat-value" id="stats-wins">0</div>
+            <div class="stat-label">Victorias</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-value" id="stats-streak">0</div>
+            <div class="stat-label">Racha</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-value" id="stats-avg-attempts">0.0</div>
+            <div class="stat-label">Intento Prom.</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-value" id="stats-best-score">--</div>
+            <div class="stat-label">Mejor Partida</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Historial de Intentos -->
+      <div class="panel history-card">
+        <div class="history-header">
+          <span class="history-title"><i class="bi bi-clock-history"></i> Historial</span>
+          <span class="attempts-count" id="attempts-badge">Intentos: 0</span>
+        </div>
+        <div class="history-list" id="history-items-list">
+          <div class="empty-history" id="history-empty-state">
+            <i class="bi bi-inbox"></i>
+            <p>Aún no has hecho ningún intento en esta partida.</p>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+  </main>
+
+  <!-- PANTALLA DE VICTORIA (OVERLAY) -->
+  <div class="overlay" id="victory-overlay">
+    <div class="victory-modal">
+      <div class="victory-icon">
+        <i class="bi bi-trophy-fill"></i>
+      </div>
+      <h2 id="victory-title">¡Código Descifrado!</h2>
+      <p id="victory-subtitle">Has adivinado el número secreto en tiempo récord.</p>
+      
+      <div class="v-stat-lbl">El número era:</div>
+      <div class="secret-reveal" id="victory-secret-reveal">??</div>
+
+      <div class="victory-stats">
+        <div class="v-stat">
+          <div class="v-stat-val" id="victory-attempts-val">0</div>
+          <div class="v-stat-lbl">Intentos</div>
+        </div>
+        <div class="v-stat">
+          <div class="v-stat-val" id="victory-score-val">0</div>
+          <div class="v-stat-lbl">Puntaje Final</div>
+        </div>
+      </div>
+
+      <button class="btn-primary" id="btn-victory-restart">
+        <i class="bi bi-play-fill"></i> Jugar de Nuevo
+      </button>
+    </div>
+  </div>
+
+  <!-- PANTALLA DE AYUDA (OVERLAY) -->
+  <div class="overlay" id="help-overlay">
+    <div class="victory-modal" style="border-color: var(--neon-cyan); box-shadow: var(--glow-cyan); max-width: 500px; text-align: left;">
+      <h2 style="font-size: 1.6rem; margin-bottom: 15px; text-align: center; color: var(--neon-cyan);">
+        <i class="bi bi-info-circle-fill"></i> Cómo Jugar
+      </h2>
+      
+      <div style="font-size: 0.9rem; color: var(--text-secondary); display: flex; flex-direction: column; gap: 15px; line-height: 1.5;">
+        <div>
+          <strong style="color: #fff;">1. Modo Clásico:</strong>
+          La computadora elige un número secreto. Al ingresar un número, te indicará si el número real es <em>mayor</em> o <em>menor</em> que tu intento.
+        </div>
+        <div>
+          <strong style="color: #fff;">2. Modo Temperatura:</strong>
+          La computadora te indica qué tan cerca estás del número. 
+          <span style="color: var(--neon-cyan);">Helado</span> (muy lejos) &rarr; 
+          <span style="color: var(--neon-purple);">Frío</span> &rarr; 
+          <span style="color: var(--neon-yellow);">Tibio</span> &rarr; 
+          <span style="color: var(--neon-orange);">Caliente</span> &rarr; 
+          <span style="color: var(--neon-magenta);">¡Hirviendo!</span> (muy cerca). El termómetro visual se llenará a medida que te acerques.
+        </div>
+        <div>
+          <strong style="color: #fff;">3. Modo Código 4D:</strong>
+          Debes descifrar una combinación secreta de 4 dígitos únicos (por ejemplo, 4821). Por cada intento, la consola te mostrará:
+          <ul>
+            <li><strong style="color: var(--neon-emerald);">Fijas:</strong> Dígitos correctos en la posición correcta.</li>
+            <li><strong style="color: var(--neon-yellow);">Picas:</strong> Dígitos correctos pero en la posición incorrecta.</li>
+          </ul>
+        </div>
+        <div>
+          <strong style="color: #fff;">Pistas Especiales:</strong>
+          Comienzas cada partida con 100 puntos de pistas. Puedes gastarlos para obtener datos clave como la paridad (par/impar), reducir el rango de búsqueda o conocer divisores. ¡El puntaje que te sobre al ganar se sumará a tus puntos totales!
+        </div>
+      </div>
+      
+      <button class="btn-primary" id="btn-close-help" style="margin-top: 25px; background: linear-gradient(135deg, var(--neon-cyan) 0%, var(--neon-purple) 100%); box-shadow: var(--glow-cyan);">
+        ¡ENTENDIDO!
+      </button>
+    </div>
+  </div>
+
+  <footer>
+    Desarrollado con <i class="bi bi-heart-fill" style="color: var(--neon-magenta);"></i> por Antigravity
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
